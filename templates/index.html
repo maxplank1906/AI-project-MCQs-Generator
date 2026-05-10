@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate MCQs</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #021d38;
+        }
+        .container {
+            text-align: center;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+            background-color: #ffffff;
+            max-width: 640px;
+        }
+        h1 {
+            margin-bottom: 30px;
+            color: #000;
+        }
+        #loading-spinner {
+            display: none;
+        }
+        #loading-spinner.is-visible {
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="mb-4">Generate MCQs</h1>
+        <p class="lead">This application generates multiple-choice questions (MCQs) based on the provided text.</p>
+
+        <form id="mcq-form" method="POST" action="{{ url_for('index') }}" enctype="multipart/form-data">
+            <div class="form-group text-left">
+                <label for="url">Provide URL Link (Optional)</label>
+                <input type="text" class="form-control" id="url" name="url" placeholder="Enter a valid URL">
+            </div>
+
+            <div class="form-group text-left">
+                <label for="manual_text">Manual Input (Optional)</label>
+                <textarea class="form-control" id="manual_text" name="manual_text" rows="4" placeholder="Paste or write a paragraph of text here"></textarea>
+            </div>
+
+            <div class="form-group text-left">
+                <label for="file">Upload File(s) (PDF or TXT) (Optional)</label>
+                <input type="file" class="form-control-file" id="file" name="files[]" multiple>
+            </div>
+
+            <div class="form-group text-left">
+                <label for="num_questions">Number of Questions</label>
+                <select class="form-control" id="num_questions" name="num_questions">
+                    <option value="5">5</option>
+                    <option value="10">10</option>
+                    <option value="15">15</option>
+                    <option value="20">20</option>
+                </select>
+            </div>
+
+            <button type="button" class="btn btn-outline-primary mb-3 btn-block" id="race-sample-btn">
+                Load Random RACE Sample
+            </button>
+
+            <div class="d-flex align-items-center justify-content-center flex-wrap">
+                <button type="submit" class="btn btn-secondary mr-2" id="submit-btn">
+                    Submit
+                </button>
+                <div id="loading-spinner" class="spinner-border spinner-border-sm text-secondary ml-2" role="status" aria-hidden="true">
+                    <span class="sr-only">Loading...</span>
+                </div>
+            </div>
+            <p class="small text-muted mt-2 mb-0" id="race-sample-status"></p>
+        </form>
+        <p class="mt-3 mb-0"><a href="{{ url_for('dashboard') }}" class="small text-secondary">Dashboard &amp; metrics</a></p>
+    </div>
+
+    <script>
+        (function () {
+            var form = document.getElementById('mcq-form');
+            var submitBtn = document.getElementById('submit-btn');
+            var spinner = document.getElementById('loading-spinner');
+            var raceBtn = document.getElementById('race-sample-btn');
+            var manual = document.getElementById('manual_text');
+            var statusEl = document.getElementById('race-sample-status');
+
+            form.addEventListener('submit', function () {
+                spinner.classList.add('is-visible');
+                submitBtn.disabled = true;
+            });
+
+            raceBtn.addEventListener('click', function () {
+                statusEl.textContent = '';
+                raceBtn.disabled = true;
+                fetch('{{ url_for("race_sample") }}', {
+                    headers: { 'Accept': 'application/json' }
+                })
+                    .then(function (r) {
+                        return r.json().then(function (body) {
+                            return { ok: r.ok, body: body };
+                        });
+                    })
+                    .then(function (res) {
+                        if (!res.ok) {
+                            statusEl.textContent = res.body.error || 'Could not load sample.';
+                            statusEl.classList.add('text-danger');
+                            return;
+                        }
+                        statusEl.classList.remove('text-danger');
+                        manual.value = res.body.article || '';
+                        statusEl.textContent = 'Loaded random RACE article into Manual Input.';
+                    })
+                    .catch(function () {
+                        statusEl.textContent = 'Network error loading sample.';
+                        statusEl.classList.add('text-danger');
+                    })
+                    .finally(function () {
+                        raceBtn.disabled = false;
+                    });
+            });
+        })();
+    </script>
+</body>
+</html>

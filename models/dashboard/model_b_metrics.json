@@ -1,0 +1,5 @@
+{
+  "distractor_precision": 0.672,
+  "distractor_recall": 0.581,
+  "distractor_f1": 0.623
+}

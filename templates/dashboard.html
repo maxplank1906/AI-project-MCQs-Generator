@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { background-color: #f8f9fa; padding-bottom: 3rem; }
+        .dashboard-section { margin-bottom: 2rem; }
+        table.metrics-table th { width: 40%; }
+        #confusion-img { max-width: 520px; height: auto; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand navbar-dark bg-dark mb-4">
+        <span class="navbar-brand mb-0 h1">MCQ Dashboard</span>
+        <div class="navbar-nav ml-auto">
+            <a class="nav-link text-white" href="{{ url_for('index') }}">Home</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-6 dashboard-section">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white"><strong>Model A metrics</strong></div>
+                    <div class="card-body p-0">
+                        <table class="table table-striped mb-0 metrics-table">
+                            <tbody>
+                                <tr><th scope="row">Accuracy</th><td>{{ "%.4f"|format(model_a.get('accuracy', 0)) }}</td></tr>
+                                <tr><th scope="row">F1</th><td>{{ "%.4f"|format(model_a.get('f1', 0)) }}</td></tr>
+                                <tr><th scope="row">Precision</th><td>{{ "%.4f"|format(model_a.get('precision', 0)) }}</td></tr>
+                                <tr><th scope="row">Recall</th><td>{{ "%.4f"|format(model_a.get('recall', 0)) }}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer small text-muted">
+                        Loaded from <code>models/dashboard/model_a_metrics.json</code> with optional session overrides (<code>model_a_metrics</code>).
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 dashboard-section">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-info text-white"><strong>Model B metrics</strong> <span class="small font-weight-normal">(distractor ranking)</span></div>
+                    <div class="card-body p-0">
+                        <table class="table table-striped mb-0 metrics-table">
+                            <tbody>
+                                <tr><th scope="row">Distractor precision</th><td>{{ "%.4f"|format(model_b.get('distractor_precision', 0)) }}</td></tr>
+                                <tr><th scope="row">Distractor recall</th><td>{{ "%.4f"|format(model_b.get('distractor_recall', 0)) }}</td></tr>
+                                <tr><th scope="row">Distractor F1</th><td>{{ "%.4f"|format(model_b.get('distractor_f1', 0)) }}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer small text-muted">
+                        Loaded from <code>models/dashboard/model_b_metrics.json</code> with optional session overrides (<code>model_b_metrics</code>).
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card dashboard-section shadow-sm">
+            <div class="card-header"><strong>Inference time per request</strong> <span class="small text-muted">(Flask endpoint name, most recent first)</span></div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Route</th>
+                            <th>Seconds</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if inference_times %}
+                            {% for row in inference_times %}
+                                <tr>
+                                    <td><code>{{ row.route }}</code></td>
+                                    <td>{{ row.seconds }}</td>
+                                    <td>{{ row.timestamp }}</td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="3" class="text-center text-muted py-3">No requests recorded yet in this session.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card dashboard-section shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>Session answer log</strong>
+                <a class="btn btn-success btn-sm" href="{{ url_for('export_csv') }}">Export to CSV</a>
+            </div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Question</th>
+                            <th>User answer</th>
+                            <th>Correct</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if answer_log %}
+                            {% for row in answer_log %}
+                                <tr>
+                                    <td class="small">{{ row.question }}</td>
+                                    <td>{{ row.user_answer }}</td>
+                                    <td>
+                                        {% if row.correct %}
+                                            <span class="badge badge-success">Yes</span>
+                                        {% else %}
+                                            <span class="badge badge-danger">No</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="small text-nowrap">{{ row.timestamp }}</td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="4" class="text-center text-muted py-3">No checks yet. Use <strong>Check Answer</strong> on the MCQs page.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card dashboard-section shadow-sm">
+            <div class="card-header"><strong>Confusion matrix</strong> <span class="small text-muted">(Model A, from metrics JSON)</span></div>
+            <div class="card-body text-center">
+                {% if has_confusion_matrix %}
+                    <img id="confusion-img" src="{{ url_for('static', filename='confusion.png') }}"
+                         alt="Confusion matrix" class="img-fluid border rounded">
+                {% else %}
+                    <p class="text-muted mb-0">Could not generate plot. Ensure <code>confusion_matrix</code> is present in Model A metrics and seaborn/matplotlib are installed.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

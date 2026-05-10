@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RACE sample</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="container py-4">
+        <h1 class="mb-4">Random RACE sample</h1>
+
+        {% if error %}
+            <div class="alert alert-warning">{{ error }}</div>
+        {% elif sample %}
+            <div class="card mb-3">
+                <div class="card-header"><strong>Article</strong></div>
+                <div class="card-body">
+                    <pre class="mb-0 small" style="white-space: pre-wrap;">{{ sample.article }}</pre>
+                </div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-header"><strong>Question</strong></div>
+                <div class="card-body">{{ sample.question }}</div>
+            </div>
+            <ul class="list-group mb-3">
+                <li class="list-group-item"><strong>A.</strong> {{ sample.option_a }}</li>
+                <li class="list-group-item"><strong>B.</strong> {{ sample.option_b }}</li>
+                <li class="list-group-item"><strong>C.</strong> {{ sample.option_c }}</li>
+                <li class="list-group-item"><strong>D.</strong> {{ sample.option_d }}</li>
+            </ul>
+            <p><strong>Correct (label):</strong> {{ sample.correct_answer }}</p>
+        {% endif %}
+
+        <a href="{{ url_for('index') }}" class="btn btn-primary mt-2">Back to generator</a>
+    </div>
+</body>
+</html>

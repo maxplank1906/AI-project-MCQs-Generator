@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hints</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { background-color: #f8f9fa; }
+        #reveal-answer-wrap { display: none; }
+        #reveal-answer-wrap.is-visible { display: block; }
+        #btn-show-hint-2, #btn-show-hint-3 { display: none; }
+        #btn-show-hint-2.is-visible, #btn-show-hint-3.is-visible { display: inline-block; }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <h1 class="mb-4">Hints</h1>
+
+        {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+
+        {% if hints %}
+            {% if question_stem %}
+                <p class="text-muted mb-4"><strong>Question:</strong> {{ question_stem }}</p>
+            {% endif %}
+
+            <div class="accordion mb-3" id="hintAccordion">
+                <div class="card">
+                    <div class="card-header" id="headingHint1">
+                        <h2 class="mb-0">
+                            <button class="btn btn-link btn-block text-left" type="button" data-toggle="collapse"
+                                    data-target="#collapseHint1" aria-expanded="true" aria-controls="collapseHint1">
+                                Hint 1 <span class="small text-muted">(most general)</span>
+                            </button>
+                        </h2>
+                    </div>
+                    <div id="collapseHint1" class="collapse show" aria-labelledby="headingHint1">
+                        <div class="card-body">
+                            {{ hints.hint1 or '—' }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card d-none border-top-0 rounded-0" id="hint2-card">
+                    <div class="card-header" id="headingHint2">
+                        <h2 class="mb-0">
+                            <button class="btn btn-link btn-block text-left" type="button" data-toggle="collapse"
+                                    data-target="#collapseHint2Inner" aria-expanded="true" aria-controls="collapseHint2Inner">
+                                Hint 2
+                            </button>
+                        </h2>
+                    </div>
+                    <div id="collapseHint2Inner" class="collapse show" aria-labelledby="headingHint2">
+                        <div class="card-body border-top">
+                            {{ hints.hint2 or '—' }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card d-none border-top-0" id="hint3-card">
+                    <div class="card-header" id="headingHint3">
+                        <h2 class="mb-0">
+                            <button class="btn btn-link btn-block text-left" type="button" data-toggle="collapse"
+                                    data-target="#collapseHint3Inner" aria-expanded="true" aria-controls="collapseHint3Inner">
+                                Hint 3
+                            </button>
+                        </h2>
+                    </div>
+                    <div id="collapseHint3Inner" class="collapse show" aria-labelledby="headingHint3">
+                        <div class="card-body border-top">
+                            {{ hints.hint3 or '—' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <button type="button" class="btn btn-outline-primary is-visible" id="btn-show-hint-2">
+                    Show Next Hint
+                </button>
+                <button type="button" class="btn btn-outline-primary" id="btn-show-hint-3">
+                    Show Next Hint
+                </button>
+            </div>
+
+            {% if reveal_label or reveal_text %}
+            <div id="reveal-answer-wrap" class="mt-4">
+                <button class="btn btn-warning mb-2" type="button" data-toggle="collapse" data-target="#collapseAnswer"
+                        aria-expanded="false" aria-controls="collapseAnswer">
+                    Reveal Answer
+                </button>
+                <div class="collapse" id="collapseAnswer">
+                    <div class="card card-body border-success">
+                        {% if reveal_label %}
+                            <strong>{{ reveal_label }}.</strong>
+                        {% endif %}
+                        {% if reveal_text %}
+                            {{ reveal_text }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <p class="mt-4 mb-0">
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">Home</a>
+                {% if question_index %}
+                    <a href="javascript:history.back()" class="btn btn-outline-secondary">Back to MCQs</a>
+                {% endif %}
+            </p>
+
+        {% else %}
+            <p class="lead">Enter an article passage, the question, and the correct answer text to generate hints.</p>
+            <form method="POST" action="{{ url_for('hints') }}" class="mt-3">
+                <div class="form-group">
+                    <label for="article_text">Article text</label>
+                    <textarea class="form-control" id="article_text" name="article_text" rows="6" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="question_text">Question</label>
+                    <input type="text" class="form-control" id="question_text" name="question_text">
+                </div>
+                <div class="form-group">
+                    <label for="correct_answer">Correct answer (text)</label>
+                    <input type="text" class="form-control" id="correct_answer" name="correct_answer">
+                </div>
+                <button type="submit" class="btn btn-primary">Get hints</button>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Cancel</a>
+            </form>
+        {% endif %}
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.2/dist/js/bootstrap.bundle.min.js"></script>
+    {% if hints %}
+    <script>
+        (function () {
+            var btn2 = document.getElementById('btn-show-hint-2');
+            var btn3 = document.getElementById('btn-show-hint-3');
+            var card2 = document.getElementById('hint2-card');
+            var card3 = document.getElementById('hint3-card');
+            var revealWrap = document.getElementById('reveal-answer-wrap');
+
+            btn2.addEventListener('click', function () {
+                btn2.classList.remove('is-visible');
+                card2.classList.remove('d-none');
+                btn3.classList.add('is-visible');
+            });
+
+            btn3.addEventListener('click', function () {
+                btn3.classList.remove('is-visible');
+                card3.classList.remove('d-none');
+                if (revealWrap) {
+                    revealWrap.classList.add('is-visible');
+                }
+            });
+        })();
+    </script>
+    {% endif %}
+</body>
+</html>
